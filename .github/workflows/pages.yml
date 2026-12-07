@@ -46,6 +46,19 @@ jobs:
           # touched each page — so the history has to be there.
           fetch-depth: 0
 
+      # The Parquet section lives in its own repository — `sumimi-dev/parquet` —
+      # and is published under `/parquet/`. The pages are **copied in here**
+      # before the sitemap is written, so there is still one copy of every page
+      # (the source repository) and the sitemap covers them.
+      - name: The Parquet section (its own repository)
+        uses: actions/checkout@v4
+        with:
+          repository: sumimi-dev/parquet
+          path: parquet
+
+      - name: Put the Parquet pages in place
+        run: cp -r parquet/site/. source/service/docs/parquet/
+
       # The sitemap is **written from the pages**: one entry per page, with
       # the date the page last changed. ⇒ ⇒ It cannot be missing a page that
       # was added, and it cannot claim a date that has nothing to do with
