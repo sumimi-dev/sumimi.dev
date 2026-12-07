@@ -46,6 +46,37 @@ jobs:
           # touched each page — so the history has to be there.
           fetch-depth: 0
 
+      # The Parquet section lives in its own repository — `sumimi-dev/parquet` —
+      # and is published under `/parquet/`. The pages are **copied in here**
+      # before the sitemap is written, so there is still one copy of every page
+      # (the source repository) and the sitemap covers them.
+      - name: The Parquet section (its own repository)
+        uses: actions/checkout@v4
+        with:
+          repository: sumimi-dev/parquet
+          path: parquet
+
+      # The playground on that section runs the measuring tool, compiled to
+      # WebAssembly. **The browser has no C toolchain** ⇒ the build is a
+      # separate, small crate (`wasm/` in the tool's repository) and it has no
+      # Lua engine and no codecs that are C.
+      - name: The tool (for the WebAssembly module)
+        uses: actions/checkout@v4
+        with:
+          repository: sumimi-dev/parquet-cli
+          path: tool
+
+      - name: Build the WebAssembly module
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --release --target wasm32-unknown-unknown \
+            --manifest-path tool/wasm/Cargo.toml
+          cp tool/wasm/target/wasm32-unknown-unknown/release/pqt_wasm.wasm \
+            parquet/site/assets/pqt.wasm
+
+      - name: Put the Parquet pages in place
+        run: cp -r parquet/site/. source/service/docs/parquet/
+
       # The sitemap is **written from the pages**: one entry per page, with
       # the date the page last changed. ⇒ ⇒ It cannot be missing a page that
       # was added, and it cannot claim a date that has nothing to do with
